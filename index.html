@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="China AI Research: an enterprise perspective on TencentDB Agent Memory, Hy-Memory, and shared memory as a possible extension to Claude Code workflows." />
+  <meta name="theme-color" content="#fbf7f0" />
+  <title>Beyond Personal AI Memory | China AI Research</title>
+  <style>
+    :root {
+      --paper: #fbf7f0;
+      --cream: #fffdf8;
+      --oat: #f3e9dc;
+      --oat-deep: #ead7c1;
+      --sand: #e6c7a5;
+      --clay: #bd6945;
+      --clay-dark: #985031;
+      --amber: #d58f4b;
+      --ink: #382a24;
+      --espresso: #513a2f;
+      --muted: #74645a;
+      --soft: #998579;
+      --border: #e5d9ca;
+      --sage: #63795f;
+      --sage-bg: #e9eee4;
+      --shadow: 0 16px 52px rgba(75, 50, 31, .075);
+      --radius: 18px;
+      --serif: Iowan Old Style, Baskerville, Georgia, 'Times New Roman', serif;
+      --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 95px; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+    a { color: var(--clay-dark); text-decoration-color: #ccad97; text-underline-offset: 4px; }
+    a:hover { color: #6f3e28; }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--clay); outline-offset: 4px; }
+    ::selection { background: #eed0b4; color: #392218; }
+    .skip { position: absolute; z-index: 999; top: -70px; left: 18px; background: var(--espresso); color: white; padding: 9px 13px; border-radius: 8px; }
+    .skip:focus { top: 12px; }
+    .readbar { height: 4px; width: 100%; background: #efe2d5; position: fixed; z-index: 50; top: 0; }
+    .readbar__fill { width: 0%; height: 100%; background: linear-gradient(90deg, var(--clay), var(--amber)); transform-origin: left; transition: width .1s; }
+    .masthead { background: rgba(251,247,240,.96); border-bottom: 1px solid var(--border); position: sticky; top: 4px; z-index: 40; backdrop-filter: blur(14px); }
+    .masthead__inner { max-width: 1320px; margin: auto; height: 65px; display: flex; align-items: center; justify-content: space-between; padding: 0 34px; gap: 20px; }
+    .brand { text-decoration: none; display: flex; align-items: center; gap: 11px; color: var(--espresso); }
+    .brand__mark { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #bc8e74; background: #ead1bd; border-radius: 9px; color: #8d472a; font-family: var(--serif); font-weight: bold; font-size: 21px; line-height: 1; }
+    .brand__name { font-weight: 770; font-size: 12px; letter-spacing: .15em; text-transform: uppercase; }
+    .masthead__right { display: flex; gap: 24px; align-items: center; }
+    .masthead__issue { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .12em; white-space: nowrap; }
+    .masthead__link { font-size: 12px; font-weight: 700; text-decoration: none; color: var(--clay-dark); white-space: nowrap; }
+    .hero { overflow: hidden; position: relative; border-bottom: 1px solid var(--border); background: radial-gradient(circle at 83% 27%, #f0dbca 0, transparent 31%), radial-gradient(circle at 15% 100%, #f6ead8 0, transparent 45%), linear-gradient(120deg, #fffdf8 0%, #f8f0e5 100%); }
+    .hero__inner { max-width: 1240px; margin: auto; min-height: 545px; display: grid; grid-template-columns: minmax(0,1.15fr) minmax(290px,.85fr); gap: 80px; align-items: center; padding: 80px 38px 82px; }
+    .eyebrow { font-size: 11px; line-height: 1.5; color: var(--clay-dark); font-weight: 800; text-transform: uppercase; letter-spacing: .17em; }
+    .hero h1 { margin: 23px 0 20px; font-family: var(--serif); font-size: clamp(49px, 5vw, 79px); max-width: 790px; font-weight: 500; line-height: 1.07; letter-spacing: -.053em; }
+    .hero h1 em { color: var(--clay-dark); font-weight: 500; font-style: italic; }
+    .hero__subtitle { color: #66564d; max-width: 615px; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.7; margin: 0 0 25px; }
+    .hero__meta { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+    .dot { display: inline-block; background: #bf9a82; width: 4px; height: 4px; border-radius: 50%; }
+    .hero-illustration { position: relative; min-height: 360px; display: grid; place-items: center; }
+    .orb { position: absolute; border-radius: 50%; border: 1px solid rgba(148, 85, 47, .25); }
+    .orb--1 { width: 340px; height: 340px; }
+    .orb--2 { width: 258px; height: 258px; }
+    .orb--3 { width: 177px; height: 177px; background: #f2e0d0; box-shadow: inset 0 0 45px #fff6e9; }
+    .hero-center { z-index: 2; width: 136px; height: 136px; border: 1px solid #dbad90; border-radius: 35px; background: #fdf4e9; box-shadow: var(--shadow); display: grid; place-content: center; text-align: center; padding: 12px; transform: rotate(-6deg); }
+    .hero-center strong { font-family: var(--serif); font-weight: 600; font-size: 30px; line-height: 1.15; }
+    .hero-center span { color: var(--clay-dark); font-size: 9px; text-transform: uppercase; letter-spacing: .11em; margin-top: 6px; }
+    .floating { z-index: 3; position: absolute; background: #fffdfa; border: 1px solid #e4d4c5; border-radius: 13px; padding: 12px 14px; box-shadow: 0 10px 27px rgba(84,51,29,.10); color: var(--espresso); font-size: 12px; font-weight: 750; min-width: 118px; text-align: center; }
+    .floating small { display: block; color: var(--soft); font-weight: 500; font-size: 10px; margin-top: 2px; }
+    .floating--a { top: 11px; right: 6%; transform: rotate(5deg); }
+    .floating--b { top: 55px; left: 0; transform: rotate(-6deg); }
+    .floating--c { bottom: 25px; left: 4%; transform: rotate(4deg); }
+    .floating--d { bottom: 15px; right: 0; transform: rotate(-5deg); }
+    .hero-caption { position: absolute; z-index: 2; bottom: -17px; font-family: var(--serif); font-style: italic; color: #997966; font-size: 16px; }
+    .layout { max-width: 1240px; padding: 0 38px; margin: 0 auto; display: grid; grid-template-columns: 217px minmax(0,1fr); column-gap: 82px; }
+    .sidebar { border-right: 1px solid var(--border); }
+    .sidebar__sticky { position: sticky; top: 110px; padding: 44px 24px 30px 0; }
+    .sidebar__title { color: #978274; font-size: 10px; text-transform: uppercase; font-weight: 800; letter-spacing: .17em; margin-bottom: 19px; }
+    .sidebar nav { display: grid; gap: 15px; }
+    .sidebar nav a { font-size: 12px; line-height: 1.4; display: grid; grid-template-columns: 24px 1fr; gap: 7px; text-decoration: none; color: #806d61; transition: color .2s; }
+    .sidebar nav a:hover, .sidebar nav a.active { color: var(--clay-dark); font-weight: 750; }
+    .sidebar nav a b { font-weight: 700; opacity: .65; }
+    .sidebar__bottom { margin-top: 35px; border-top: 1px solid var(--border); padding-top: 20px; color: #9b8577; font-size: 11px; line-height: 1.6; }
+    main { min-width: 0; }
+    .intro { padding: 66px 0 68px; border-bottom: 1px solid var(--border); }
+    .intro__lead { font-family: var(--serif); font-size: clamp(23px,2.3vw,30px); letter-spacing: -.02em; line-height: 1.42; color: var(--espresso); margin: 0 0 21px; }
+    p { margin: 0 0 17px; }
+    .article-section { padding: 72px 0 82px; border-bottom: 1px solid var(--border); }
+    .section-number { font-family: var(--serif); color: var(--clay); font-size: 15px; letter-spacing: .04em; font-weight: 700; display: block; margin-bottom: 8px; }
+    h2 { font-family: var(--serif); font-size: clamp(32px, 3.2vw, 45px); line-height: 1.17; letter-spacing: -.038em; font-weight: 500; color: var(--espresso); margin: 0 0 23px; }
+    h3 { font-family: var(--serif); font-size: clamp(22px, 2vw, 27px); line-height: 1.27; letter-spacing: -.02em; font-weight: 600; color: var(--espresso); margin: 40px 0 14px; }
+    h4 { color: var(--espresso); margin: 22px 0 7px; font-size: 14px; }
+    .section-intro { font-size: 17px; color: #66564c; line-height: 1.72; margin-bottom: 23px; }
+    strong { color: #4b3227; }
+    .pill { display: inline-block; border: 1px solid #e4c5b0; background: #f9efe5; color: #a25535; padding: 4px 9px; border-radius: 50px; font-size: 10px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+    .text-link { white-space: nowrap; font-size: 12px; font-weight: 750; }
+    .note { border-left: 3px solid #c98251; padding: 13px 19px; background: #f5ede1; margin: 25px 0; font-size: 14px; border-radius: 0 10px 10px 0; color: #685040; }
+    .note p:last-child { margin-bottom: 0; }
+    .visual { background: #fffdfa; border: 1px solid #e8d9c9; box-shadow: var(--shadow); border-radius: 18px; padding: 28px 25px 22px; margin: 35px 0 28px; overflow: hidden; }
+    .visual__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 24px; }
+    .visual__kicker { color: var(--clay-dark); letter-spacing: .13em; font-weight: 800; font-size: 10px; text-transform: uppercase; margin: 0 0 3px; }
+    .visual__title { font-family: var(--serif); color: var(--espresso); margin: 0; font-weight: 600; font-size: 23px; line-height: 1.2; letter-spacing: -.02em; }
+    .visual__tag { border: 1px solid var(--border); color: #977a67; border-radius: 20px; padding: 3px 9px; font-size: 10px; white-space: nowrap; }
+    figcaption { font-size: 11px; line-height: 1.5; color: #897365; margin-top: 19px; border-top: 1px dashed #e6d6c8; padding-top: 13px; }
+    .flow { display: grid; grid-template-columns: minmax(0,.95fr) 34px minmax(0,1.25fr) 34px minmax(0,.95fr); align-items: center; gap: 9px; }
+    .flow-box { background: #f9f2e8; border: 1px solid #e6d2bf; border-radius: 13px; padding: 18px 13px; text-align: center; min-height: 102px; display: grid; align-content: center; gap: 7px; }
+    .flow-box strong { display: block; font-size: 13px; font-weight: 800; line-height: 1.35; }
+    .flow-box small { font-size: 11px; color: #836e61; display: block; line-height: 1.45; }
+    .flow-box--source { background: #f9f5ee; }
+    .flow-box--destination { background: #eef0e7; border-color: #d0dac9; }
+    .flow-arrow { display: grid; place-items: center; color: #bd7a58; }
+    .asset-outer { border: 1px solid #d6ad94; padding: 12px; border-radius: 14px; background: #f4e5d6; }
+    .asset-outer__label { text-align: center; color: #975034; font-size: 10px; font-weight: 850; text-transform: uppercase; letter-spacing: .08em; margin: 2px 0 10px; }
+    .asset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .asset { background: #fffaf3; border: 1px solid #e8cbb5; padding: 11px 6px; border-radius: 8px; text-align: center; font-size: 11px; font-weight: 750; color: var(--espresso); }
+    .asset span { display: block; color: #9f7a63; font-size: 9px; font-weight: 500; }
+    .two-part { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 25px 0 0; }
+    .insight-card { background: #f7efe4; border: 1px solid #e8d7c8; border-radius: 13px; padding: 21px; }
+    .insight-card--sage { background: var(--sage-bg); border-color: #d8dfd3; }
+    .insight-card__type { color: #af6541; text-transform: uppercase; font-size: 10px; letter-spacing: .13em; font-weight: 850; }
+    .insight-card--sage .insight-card__type { color: #60745c; }
+    .insight-card h4 { margin: 5px 0 7px; font-family: var(--serif); font-size: 22px; font-weight: 600; }
+    .insight-card p { font-size: 13px; line-height: 1.6; color: #6e5b4e; margin: 0; }
+    .three-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin: 24px 0 0; }
+    .use-card { border: 1px solid var(--border); border-radius: 13px; background: #fffdf8; padding: 18px 14px; }
+    .use-card__num { color: #bf805f; font-family: var(--serif); font-size: 24px; line-height: 1; }
+    .use-card h4 { margin: 13px 0 8px; font-size: 13px; line-height: 1.4; }
+    .use-card p { font-size: 11px; color: #806e62; line-height: 1.5; margin: 0; }
+    .adoption { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; align-items: stretch; }
+    .adoption .stage { border: 1px solid #e5d0bd; padding: 15px 10px 12px; border-radius: 12px; background: #faf3eb; min-height: 142px; display: flex; flex-direction: column; }
+    .adoption .stage--middle { background: #f3e3d2; border-color: #dcb99e; }
+    .adoption .stage--last { background: #edf0e8; border-color: #d8dfd0; }
+    .stage .ordinal { font-size: 10px; font-weight: 800; color: #ac6847; letter-spacing: .1em; margin-bottom: 12px; }
+    .stage strong { display: block; font-size: 12px; line-height: 1.35; }
+    .stage small { display: block; color: #846f60; font-size: 10px; line-height: 1.45; margin-top: 9px; }
+    .stage:not(:last-child) { position: relative; }
+    .stage:not(:last-child)::after { content: '→'; position: absolute; z-index: 2; right: -13px; top: 44%; font-size: 17px; font-weight: bold; color: #b16f4d; }
+    .comparison { display: grid; grid-template-columns: 1fr 60px 1fr; align-items: stretch; gap: 12px; }
+    .comparison-card { padding: 22px; border: 1px solid #e5d5c5; border-radius: 14px; background: #faf3e9; min-width: 0; }
+    .comparison-card--future { background: #f2e8db; border-color: #d8b496; }
+    .comparison-card__label { font-size: 10px; letter-spacing: .13em; text-transform: uppercase; font-weight: 850; color: #a46647; margin-bottom: 7px; }
+    .comparison-card h4 { font-family: var(--serif); font-size: 22px; font-weight: 600; margin: 0 0 15px; line-height: 1.2; }
+    .comparison-card ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .comparison-card li { font-size: 12px; line-height: 1.4; padding: 9px 12px; background: #fffdf8; border: 1px solid #ecdfd1; border-radius: 8px; }
+    .comparison-middle { display: grid; place-items: center; font-size: 11px; color: var(--clay-dark); text-transform: uppercase; font-weight: 800; line-height: 1.3; text-align: center; }
+    .comparison-middle span { border: 1px solid #e6cbb6; border-radius: 50%; width: 43px; height: 43px; display: grid; place-items: center; background: #fff4e8; font-size: 20px; }
+    .additions { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 16px; }
+    .addition { background: #f4e7d8; border: 1px solid #e6d0bc; padding: 10px; border-radius: 9px; font-size: 11px; font-weight: 700; text-align: center; color: #85573d; }
+    .callout { background: linear-gradient(135deg, #f2e4d3, #f9efdf); border: 1px solid #ead4bf; border-radius: 15px; padding: 30px; margin: 32px 0; }
+    .callout__label { color: #ac6744; text-transform: uppercase; font-size: 10px; letter-spacing: .15em; font-weight: 850; }
+    .callout__quote { font-family: var(--serif); font-size: clamp(23px,2.4vw,31px); line-height: 1.38; letter-spacing: -.023em; margin: 10px 0 0; color: #60412f; }
+    .roadmap { margin: 30px 0 0; padding: 0; list-style: none; display: grid; gap: 14px; }
+    .roadmap li { display: grid; grid-template-columns: 104px 1fr; gap: 20px; padding: 20px 0; border-top: 1px solid var(--border); }
+    .roadmap__phase { font-size: 11px; font-weight: 850; color: #a36041; text-transform: uppercase; letter-spacing: .09em; }
+    .roadmap h4 { font-size: 14px; margin: 0 0 4px; }
+    .roadmap p { font-size: 13px; margin: 0; color: #746357; }
+    .sources-section { padding: 65px 0 85px; }
+    .source-list { margin: 27px 0 0; padding: 0; list-style: none; counter-reset: sources; }
+    .source-list li { counter-increment: sources; position: relative; padding: 13px 0 13px 37px; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.55; }
+    .source-list li::before { content: counter(sources, decimal-leading-zero); position: absolute; left: 0; top: 14px; color: var(--clay); font-weight: 850; font-size: 11px; }
+    .source-list small { display: block; color: #887568; margin-top: 2px; font-size: 11px; }
+    .footer { background: #4b342a; color: #e9d7c8; margin-top: 0; }
+    .footer__inner { max-width: 1240px; margin: auto; padding: 37px 38px; display: flex; gap: 25px; align-items: center; justify-content: space-between; font-size: 11px; }
+    .footer strong { color: #fff3e7; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+    .footer a { color: #f3c79f; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .cite { font-size: 10px; vertical-align: super; line-height: 0; font-weight: 800; text-decoration: none; padding: 0 2px; }
+    .reveal { opacity: 1; }
+    @media (prefers-reduced-motion: no-preference) { .enhanced .reveal { opacity: 0; transform: translateY(12px); transition: opacity .65s ease, transform .65s ease; } .enhanced .reveal.visible { opacity: 1; transform: none; } }
+
+    /* Editorial v2: richer, intentionally high-level architecture diagrams */
+    .flow-label { display:block; font-size:10px; font-weight:850; letter-spacing:.12em; color:var(--clay-dark); text-transform:uppercase; margin-bottom:9px; }
+    .knowledge-pipeline { display:grid; gap:12px; }
+    .knowledge-sources { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; }
+    .source-tile { padding:13px 9px; border:1px solid #e7d9cb; background:#f9f4ed; border-radius:11px; text-align:center; line-height:1.35; }
+    .source-tile strong { display:block; font-size:12px; }
+    .source-tile small { display:block; font-size:10px; color:#927a68; margin-top:3px; }
+    .pipeline-down { display:grid; justify-items:center; color:#b87653; font-size:18px; line-height:1; height:15px; }
+    .processing-box { display:flex; align-items:center; justify-content:space-between; gap:15px; border:1px solid #dfbda3; background:#f4e2d3; border-radius:12px; padding:12px 17px; }
+    .processing-box strong { font-size:13px; flex:none; }
+    .processing-box span { font-size:11px; color:#806451; line-height:1.45; }
+    .knowledge-pipeline .asset-outer { padding:13px; }
+    .knowledge-pipeline .asset-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .knowledge-pipeline .asset { font-size:12px; padding:11px 5px; }
+    .knowledge-pipeline .asset span { font-size:10px; }
+    .asset-governance { margin-top:11px; border-top:1px solid #dfc4b0; padding:10px 2px 2px; text-align:center; color:#7c5440; font-weight:750; font-size:11px; }
+    .retrieval-box { background:#eef1e9; border:1px solid #d5dfd1; border-radius:11px; padding:13px 16px; display:flex; gap:18px; align-items:center; justify-content:center; text-align:center; }
+    .retrieval-box strong { font-size:13px; }
+    .retrieval-box span { font-size:11px; color:#62715e; }
+    .diagram-subnote { font-size:12px; color:#7f6a5c; margin:13px 0 0; line-height:1.55; }
+    .hy-process { display:grid; gap:11px; }
+    .hy-start { background:#f8f0e7; border:1px solid #ead5c2; border-radius:11px; padding:13px; text-align:center; }
+    .hy-start strong { font-size:13px; display:block; }
+    .hy-start small { color:#8c7363; font-size:11px; }
+    .hy-branches { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .hy-branch { background:#f8eee4; border:1px solid #e8d3c1; padding:17px; border-radius:12px; }
+    .hy-branch--experience { background:#edf1e8; border-color:#d3dfd0; }
+    .hy-branch .kicker { font-size:10px; letter-spacing:.1em; font-weight:850; color:#a45f3e; text-transform:uppercase; }
+    .hy-branch--experience .kicker { color:#5e7757; }
+    .hy-branch strong { display:block; margin:5px 0 6px; font-size:13px; }
+    .hy-branch p { margin:0; font-size:11px; color:#806d60; line-height:1.5; }
+    .hy-branch--experience p { color:#60715d; }
+    .hy-output { padding:13px 16px; background:#faf7f1; border:1px solid #e6d9c9; border-radius:11px; text-align:center; }
+    .hy-output strong { font-size:13px; display:block; }
+    .hy-output small { font-size:11px; color:#856d5b; }
+    .hy-evolve { display:flex; gap:12px; align-items:center; justify-content:center; background:#f7e8dc; border:1px dashed #cfa480; padding:11px 16px; border-radius:11px; font-size:11px; line-height:1.45; text-align:center; }
+    .hy-evolve strong { white-space:nowrap; font-size:12px; }
+    .experience-diagram { display:grid; grid-template-columns:minmax(0,.95fr) 24px minmax(0,1.15fr) 24px minmax(0,1.05fr); align-items:center; gap:8px; }
+    .experience-contributors { display:grid; gap:8px; }
+    .experience-team { background:#f9f3ea; border:1px solid #e7d8c8; border-radius:10px; padding:11px; }
+    .experience-team strong { display:block; font-size:12px; line-height:1.3; }
+    .experience-team small { display:block; font-size:10px; color:#8a7364; line-height:1.45; margin-top:3px; }
+    .exp-arrow { color:#bc7b55; font-weight:bold; text-align:center; font-size:22px; }
+    .experience-vault { background:#f2e2d2; border:1px solid #d8b395; border-radius:14px; padding:19px 14px; text-align:center; }
+    .experience-vault__symbol { width:38px; height:38px; border-radius:11px; display:grid; place-items:center; margin:0 auto 9px; background:#fff7ee; border:1px solid #dabb9f; color:#965739; font-size:21px; font-family:var(--serif); }
+    .experience-vault strong { display:block; font-family:var(--serif); font-size:18px; line-height:1.2; }
+    .experience-vault small { display:block; color:#946e55; font-size:10px; line-height:1.5; margin:7px 0 11px; }
+    .vault-chips { display:flex; gap:5px; flex-wrap:wrap; justify-content:center; }
+    .vault-chips span { background:#fff8ee; border:1px solid #e7cbb5; color:#82563e; font-size:9px; padding:3px 7px; border-radius:30px; }
+    .experience-consumer { display:grid; gap:9px; }
+    .consumer-step { padding:11px; border:1px solid #d9e0d4; background:#f0f2eb; border-radius:10px; }
+    .consumer-step strong { display:block; font-size:12px; }
+    .consumer-step small { display:block; color:#657360; font-size:10px; line-height:1.5; margin-top:4px; }
+    .feedback-ribbon { display:flex; align-items:center; gap:7px; justify-content:center; background:#faf5ef; border:1px dashed #d3b398; padding:9px 12px; border-radius:10px; font-size:11px; color:#86654f; margin-top:13px; text-align:center; }
+    .evolution-impact { margin-top:16px; padding:17px 18px; border:1px solid #e7d4c1; border-radius:13px; background:#faf1e5; display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+    .evolution-impact div { text-align:center; padding:4px 8px; border-right:1px solid #e6d5c4; }
+    .evolution-impact div:last-child { border:0; }
+    .evolution-impact strong { display:block; font-size:12px; line-height:1.45; }
+    .evolution-impact small { display:block; color:#967b66; font-size:10px; margin-top:2px; line-height:1.4; }
+    .open-question { background:#f6ecdf; border:1px solid #e4cab2; border-radius:14px; padding:22px 24px; margin:25px 0; }
+    .open-question__label { color:#a15a38; letter-spacing:.13em; font-size:10px; text-transform:uppercase; font-weight:850; }
+    .open-question h4 { font-family:var(--serif); font-weight:600; font-size:22px; line-height:1.3; margin:8px 0 8px; }
+    .open-question p { font-size:13px; line-height:1.7; color:#71594a; margin:0; }
+    @media(max-width:700px) {
+      .knowledge-pipeline .asset-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+      .knowledge-sources {grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;}
+      .source-tile {padding:10px 5px;}
+      .source-tile strong {font-size:10px;}
+      .source-tile small {font-size:9px;}
+      .experience-diagram {grid-template-columns:1fr; gap:7px;}
+      .experience-contributors {grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px;}
+      .experience-team {padding:10px 6px;}
+      .experience-team strong {font-size:10px;}
+      .experience-team small {font-size:9px;}
+      .exp-arrow {transform:rotate(90deg); line-height:1;}
+      .experience-consumer {grid-template-columns:1fr 1fr;}
+    }
+    @media(max-width:480px) {
+      .processing-box {display:block; text-align:center;}
+      .processing-box span {display:block; margin-top:4px;}
+      .retrieval-box {display:block;}
+      .retrieval-box span {display:block;}
+      .hy-branches {grid-template-columns:1fr; gap:9px;}
+      .hy-evolve {display:block;}
+      .hy-evolve strong {display:block; margin-bottom:4px;}
+      .evolution-impact {grid-template-columns:1fr; gap:3px;}
+      .evolution-impact div {border-right:0; border-bottom:1px solid #e6d5c4; padding:9px 5px;}
+      .evolution-impact div:last-child {border-bottom:0;}
+    }
+
+
+    /* Mechanism-linked evidence: vendor-reported results with clear scope */
+    .evidence { margin: 27px 0 24px; border: 1px solid #e4d0bd; border-radius: 15px; background: #fffdf8; overflow: hidden; box-shadow: 0 9px 25px rgba(75,50,31,.035); }
+    .evidence__head { padding: 16px 20px 13px; border-bottom: 1px solid #eee1d5; background: #fcf6ee; display:flex; gap:12px; align-items:center; justify-content:space-between; }
+    .evidence__kicker { font-size: 10px; text-transform:uppercase; letter-spacing:.13em; font-weight:850; color:#995a39; }
+    .evidence__status { font-size:10px; font-weight:750; white-space:nowrap; color:#806c5c; background:#f0e5d8; border-radius:50px; padding:4px 9px; }
+    .evidence__body { padding:20px 21px 18px; }
+    .evidence__title { color:var(--espresso); font-weight:800; font-size:13px; line-height:1.45; margin:0 0 14px; }
+    .evidence__numbers { display:flex; gap:15px; align-items:center; }
+    .evidence__number { flex:1; min-width:0; }
+    .evidence__value { display:block; font-family:var(--serif); font-size:clamp(30px,4vw,40px); font-weight:600; letter-spacing:-.035em; line-height:1.1; color:#7c6252; }
+    .evidence__number--after .evidence__value { color:var(--clay-dark); }
+    .evidence__number small { display:block; margin-top:4px; color:#7e6b5c; font-size:11px; line-height:1.4; }
+    .evidence__arrow { color:#ad7756; font-size:21px; flex:none; }
+    .evidence__difference { font-size:12px; font-weight:850; color:#8e5334; margin-top:14px; }
+    .evidence__divider { border:0; border-top:1px solid #eee1d5; margin:15px 0 0; }
+    .evidence__note { font-size:11px; line-height:1.65; color:#816e61; margin:12px 0 0; }
+    .evidence__note a { font-weight:700; }
+    .evidence__grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .evidence__tile { border:1px solid #ebddce; background:#fcf8f1; border-radius:11px; padding:16px 17px 13px; }
+    .evidence__tile .evidence__value { font-size:clamp(30px,3vw,36px); color:var(--clay-dark); }
+    .evidence__tile .evidence__label { font-size:12px; font-weight:800; color:var(--espresso); margin-top:6px; line-height:1.35; }
+    .evidence__tile .evidence__sub { font-size:11px; color:#7d6a5c; margin-top:7px; line-height:1.5; }
+    @media(max-width:500px) {
+      .evidence__head {padding:13px 14px; align-items:flex-start;}
+      .evidence__body {padding:15px 14px;}
+      .evidence__status {white-space:normal; text-align:center;}
+      .evidence__grid {grid-template-columns:1fr; gap:10px;}
+    }
+
+    @media (max-width: 1030px) { .hero__inner { gap: 28px; } .layout { column-gap: 40px; grid-template-columns: 178px minmax(0,1fr); } .sidebar__sticky { padding-right: 18px; } }
+    @media (max-width: 790px) { .hero__inner { grid-template-columns: 1fr; padding-top: 60px; padding-bottom: 25px; min-height: 0; } .hero h1 { max-width: 660px; } .hero-illustration { min-height: 278px; max-width: 400px; width: 100%; margin: 0 auto 35px; transform: scale(.88); } .layout { display: block; padding: 0 26px; } .sidebar { display: none; } .intro { padding-top: 52px; } .article-section { padding: 58px 0 67px; } .masthead__inner { padding: 0 25px; } }
+    @media (max-width: 580px) { body { font-size: 14px; } .masthead__inner { height: 60px; padding: 0 19px; } .masthead__issue { display: none; } .hero__inner { padding: 52px 23px 10px; } .hero h1 { font-size: 49px; margin-top: 17px; } .hero__subtitle { font-size: 16px; } .layout { padding: 0 21px; } .intro { padding: 46px 0 48px; } .intro__lead { font-size: 24px; } .section-intro { font-size: 15px; } h2 { font-size: 34px; } .visual { padding: 20px 15px; margin-left: -4px; margin-right: -4px; } .visual__title { font-size: 20px; } .flow { grid-template-columns: 1fr; gap: 8px; } .flow-arrow { transform: rotate(90deg); } .flow-box { min-height: 74px; } .two-part, .three-cards { grid-template-columns: 1fr; } .adoption { grid-template-columns: 1fr; gap: 12px; } .adoption .stage { min-height: 0; padding: 13px 15px; } .stage .ordinal { margin-bottom: 4px; } .stage small { margin-top: 5px; } .stage:not(:last-child)::after { right: 50%; top: auto; bottom: -19px; transform: translateX(50%) rotate(90deg); } .comparison { grid-template-columns: 1fr; } .comparison-middle { padding: 3px; } .comparison-middle span { transform: rotate(90deg); } .additions { grid-template-columns: 1fr; } .callout { padding: 22px; } .roadmap li { grid-template-columns: 1fr; gap: 5px; } .hero-illustration { transform: scale(.73); margin: -23px auto -9px; } .footer__inner { flex-direction: column; align-items: flex-start; padding: 30px 22px; } }
+    @media print { :root { --paper: white; } html { scroll-behavior: auto; } .masthead { position: static; } .readbar, .sidebar, .hero-illustration { display: none; } .hero__inner { display: block; min-height: 0; padding: 35px 0; } .layout { display: block; max-width: 830px; } .article-section { break-inside: auto; } .visual { break-inside: avoid; box-shadow: none; } .footer { background: white; color: #444; border-top: 1px solid #ddd; } a { color: #77452c; } }
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to article</a>
+<div class="readbar" aria-hidden="true"><div class="readbar__fill" id="read-progress"></div></div>
+<header class="masthead">
+  <div class="masthead__inner">
+    <a href="#top" class="brand" aria-label="China AI Research, back to top"><span class="brand__mark">A</span><span class="brand__name">China AI Research</span></a>
+    <div class="masthead__right"><span class="masthead__issue">Research brief · December 2026</span><a href="#references" class="masthead__link">Sources ↗</a></div>
+  </div>
+</header>
+<section class="hero" id="top" aria-labelledby="headline">
+  <div class="hero__inner">
+    <div>
+      <div class="eyebrow">The enterprise agent series &nbsp; / &nbsp; No. 01</div>
+      <h1 id="headline">Beyond Personal <em>AI Memory</em></h1>
+      <p class="hero__subtitle">Can AI agents learn from their teams? A look at TencentDB Agent Memory, Hy-Memory, and what shared knowledge could add to today's Claude Code workflows.</p>
+      <div class="hero__meta"><span>Technical innovation &amp; enterprise applications</span><span class="dot" aria-hidden="true"></span><span>December 2026</span></div>
+    </div>
+    <div class="hero-illustration" role="img" aria-label="Illustration of team knowledge connected to conversation memory, documentation, reusable skills and code relationships">
+      <div class="orb orb--1"></div><div class="orb orb--2"></div><div class="orb orb--3"></div>
+      <div class="hero-center"><strong>Shared<br>Memory</strong><span>Agent knowledge</span></div>
+      <div class="floating floating--a">CodeGraph<small>Code relationships</small></div>
+      <div class="floating floating--b">Chat Memory<small>Prior decisions</small></div>
+      <div class="floating floating--c">Skills<small>Reusable workflows</small></div>
+      <div class="floating floating--d">LLM-Wiki<small>Project knowledge</small></div>
+      <div class="hero-caption" aria-hidden="true">From individual context to team knowledge</div>
+    </div>
+  </div>
+</section>
+<div class="layout">
+  <aside class="sidebar" aria-label="On this page">
+    <div class="sidebar__sticky"><div class="sidebar__title">In this issue</div>
+      <nav id="toc">
+        <a href="#tencentdb"><b>01</b><span>TencentDB Agent Memory</span></a>
+        <a href="#hymemory"><b>02</b><span>Hy-Memory</span></a>
+        <a href="#enterprise"><b>03</b><span>Enterprise applications</span></a>
+        <a href="#claude"><b>04</b><span>What Claude already does</span></a>
+        <a href="#future"><b>05</b><span>Future development</span></a>
+        <a href="#references"><b>↗</b><span>References</span></a>
+      </nav>
+      <div class="sidebar__bottom">Research perspective<br>Documented architecture ≠ proven business improvement.</div>
+    </div>
+  </aside>
+  <main id="main">
+    <section class="intro" aria-labelledby="intro-heading">
+      <p class="eyebrow" id="intro-heading">The big question</p>
+      <p class="intro__lead">AI agents are getting better at solving problems. But can the knowledge they gain in one task become useful to the next developer, team or project?</p>
+      <p>AI coding assistants now help developers investigate complex systems, troubleshoot errors and make implementation decisions. The process also generates valuable knowledge: why a design was chosen, what failed, how an edge case was resolved and which workflow proved effective.</p>
+      <p>Yet knowledge accumulated during AI-assisted work does not necessarily become accessible to the next developer or team. Claude Code already supports persistent context, project instructions, shared Skills and external integrations. The emerging opportunity is to make knowledge from many agent interactions <strong>discoverable, transferable and reusable across an organisation</strong>.<a class="cite" href="#ref-3" aria-label="Source 3">[3]</a><a class="cite" href="#ref-4" aria-label="Source 4">[4]</a></p>
+      <p>Two Tencent open-source projects offer complementary ideas: <strong>TencentDB Agent Memory</strong> focuses on managing and sharing knowledge assets, while <strong>Hy-Memory</strong> explores how previous work can be distilled into reusable experience.<a class="cite" href="#ref-1" aria-label="Source 1">[1]</a><a class="cite" href="#ref-2" aria-label="Source 2">[2]</a></p>
+    </section>
+
+    <section class="article-section" id="tencentdb" aria-labelledby="tencentdb-heading">
+      <span class="section-number">01 / THE SHARED KNOWLEDGE LAYER</span>
+      <h2 id="tencentdb-heading">TencentDB Agent Memory: Making project knowledge shareable</h2>
+      <p class="section-intro">TencentDB Agent Memory proposes a team-oriented architecture that converts conversations, project documents, codebases and task history into knowledge assets that agents can retrieve and reuse.<a class="cite" href="#ref-1">[1]</a></p>
+      <p>It brings together four different forms of knowledge: <strong>Chat Memory</strong> for earlier findings and decisions; <strong>Skills</strong> for repeatable procedures; <strong>LLM-Wiki</strong> for structured documentation; and <strong>CodeGraph</strong> for source-code relationships and impact analysis.</p>
+
+      <figure class="visual reveal" aria-labelledby="figure1-heading">
+        <div class="visual__head"><div><div class="visual__kicker">Architecture · How it works</div><h3 class="visual__title" id="figure1-heading">Capture → organise → share → retrieve</h3></div><span class="visual__tag">TencentDB</span></div>
+        <div class="knowledge-pipeline" role="img" aria-label="Conversations and task traces, documents, and source code are processed into four managed TencentDB assets. Teams review and assign authorised assets to agents, which retrieve relevant context during new tasks.">
+          <div><span class="flow-label">Knowledge sources</span><div class="knowledge-sources">
+            <div class="source-tile"><strong>Agent interactions</strong><small>Findings &amp; task traces</small></div>
+            <div class="source-tile"><strong>Documentation</strong><small>Designs &amp; runbooks</small></div>
+            <div class="source-tile"><strong>Codebases</strong><small>Symbols &amp; dependencies</small></div>
+          </div></div>
+          <div class="pipeline-down" aria-hidden="true">↓</div>
+          <div class="processing-box"><strong>Extract &amp; index knowledge</strong><span>Distil useful context and procedures; structure documents and code relationships</span></div>
+          <div class="pipeline-down" aria-hidden="true">↓</div>
+          <div class="asset-outer"><div class="asset-outer__label">Four managed knowledge assets</div><div class="asset-grid">
+            <div class="asset">Chat Memory<span>Decisions &amp; context</span></div>
+            <div class="asset">Skills<span>Repeatable steps</span></div>
+            <div class="asset">LLM-Wiki<span>Project knowledge</span></div>
+            <div class="asset">CodeGraph<span>Code relationships</span></div>
+          </div><div class="asset-governance">Memory Hub · ownership · review · permissions · agent assignments</div></div>
+          <div class="pipeline-down" aria-hidden="true">↓</div>
+          <div class="retrieval-box"><strong>Authorised agent</strong><span>Retrieves relevant context when working on a new task</span></div>
+        </div>
+        <figcaption>High-level representation of TencentDB's documented assets and management model—not a single mandatory deployment configuration. Sharing is explicitly permissioned; private memories do not automatically become team resources. <a href="https://github.com/TencentCloud/TencentDB-Agent-Memory" target="_blank" rel="noopener noreferrer">Technical source ↗</a></figcaption>
+      </figure>
+
+      <h3>What happens behind the diagram?</h3>
+      <p><strong>Capture and distil.</strong> Conversations can be distilled into increasingly focused memories, while completed task traces can inform reusable Skills. Documentation and source code follow a separate indexing path to create Wiki and CodeGraph knowledge assets.</p>
+      <p><strong>Share deliberately.</strong> Memory Hub manages ownership, versions, visibility and agent assignments. New Chat Memory and Skills start private; teams must explicitly share what should be reused.</p>
+      <p><strong>Retrieve selectively.</strong> Agents can receive relevant context or query authorised knowledge sources as needed, rather than loading an entire project's historical information into every interaction. This is a <em>managed retrieval layer</em>, not just a larger chat history.<a class="cite" href="#ref-1">[1]</a></p>
+      <aside class="evidence" aria-label="TencentDB benchmark evidence">
+        <div class="evidence__head"><span class="evidence__kicker">Evidence from the official repository</span><span class="evidence__status">Vendor-reported benchmark</span></div>
+        <div class="evidence__body">
+          <p class="evidence__title">PersonaMem · Retaining and applying information from earlier interactions</p>
+          <div class="evidence__numbers">
+            <div class="evidence__number"><span class="evidence__value">48%</span><small>Without TencentDB Agent Memory</small></div>
+            <span class="evidence__arrow" aria-hidden="true">→</span>
+            <div class="evidence__number evidence__number--after"><span class="evidence__value">76%</span><small>With TencentDB Agent Memory</small></div>
+          </div>
+          <div class="evidence__difference">+28 percentage points · ~59% relative improvement</div>
+          <p class="evidence__note">This measures long-term conversational recall, <strong>not</strong> developer productivity or the incremental value of team sharing. The headline comparison has not been independently reproduced in the cited material. <a href="#ref-1">Official README [1]</a> · <a href="#ref-8">Reproducibility discussion [8]</a></p>
+        </div>
+      </aside>
+      <div class="note"><p><strong>Enterprise interpretation:</strong> The potential value is not simply one more search tool. It is a way to organise project knowledge and make selected learnings more consistently available to other authorised agents.</p></div>
+    </section>
+
+    <section class="article-section" id="hymemory" aria-labelledby="hymemory-heading">
+      <span class="section-number">02 / THE EXPERIENCE LAYER</span>
+      <h2 id="hymemory-heading">Hy-Memory: Remembering what was learned, not just what happened</h2>
+      <p class="section-intro">Tencent Hunyuan's Hy-Memory explores a different question: how can an agent identify which lessons from completed tasks may be useful the next time it encounters a related problem?<a class="cite" href="#ref-2">[2]</a></p>
+      <p>Its Working and Coding memory approaches distinguish between a record of a task and a potentially transferable lesson. The distinction matters because a complete task history is not necessarily the most useful thing to retrieve.</p>
+
+      <figure class="visual reveal" aria-labelledby="figure2-heading">
+        <div class="visual__head"><div><div class="visual__kicker">Experience extraction · High-level view</div><h3 class="visual__title" id="figure2-heading">From task history to a reusable lesson</h3></div><span class="visual__tag">Hy-Memory</span></div>
+        <div class="hy-process" role="img" aria-label="A completed agent task and tool trace can produce a task fact and selected reusable experiences. Experiences include applicability conditions and can be retrieved for future related work; subsequent evidence can update memories.">
+          <div class="hy-start"><strong>Completed agent task + tool trace</strong><small>Actions, outcomes and implementation context</small></div>
+          <div class="pipeline-down" aria-hidden="true">↓</div>
+          <div class="hy-branches">
+            <div class="hy-branch"><span class="kicker">What happened</span><strong>Task fact</strong><p>Records the task, approach and observed result.</p></div>
+            <div class="hy-branch hy-branch--experience"><span class="kicker">What may transfer</span><strong>Reusable experience</strong><p>Extracts a useful approach, with conditions and limitations for reuse.</p></div>
+          </div>
+          <div class="pipeline-down" aria-hidden="true">↓</div>
+          <div class="hy-output"><strong>Retrieve relevant lessons in later work</strong><small>The agent checks whether the prior conditions still apply</small></div>
+          <div class="hy-evolve"><strong>Memory evolution ↻</strong><span>New evidence can update or supersede stored memories; real-world solution quality still needs validation.</span></div>
+        </div>
+        <figcaption>Hy-Memory's Working/Coding paths distinguish recorded task facts from 0–N selected experiences. Memory reconciliation/evolution is documented, but this does not mean deployed solutions are automatically re-tested or improved. <a href="https://github.com/Tencent-Hunyuan/Hy-Memory" target="_blank" rel="noopener noreferrer">Technical source ↗</a></figcaption>
+      </figure>
+
+      <h3>Why applicability matters</h3>
+      <p>Hy-Memory does not simply summarise every completed task. Its Working and Coding pipelines retain task facts and selectively extract experiences judged potentially reusable. These experiences can include <strong>applicability boundaries</strong>: assumptions or environments that should be checked before adopting an earlier solution.</p>
+      <p>For enterprise teams adapting existing solutions to new products, datasets or business lines, that distinction is valuable. An approach that worked under one set of assumptions may be unsuitable under another.</p>
+      <p>Its Coding pipeline can also associate task memories with code-change history. Importantly, Hy-Memory includes ways to <strong>reconcile, update and supersede memories</strong> as new evidence arrives. That is a meaningful form of memory evolution—but not the same as an agent autonomously testing and optimising production solutions.<a class="cite" href="#ref-2">[2]</a><a class="cite" href="#ref-5">[5]</a></p>
+      <aside class="evidence" aria-label="Hy-Memory benchmark and product evaluation evidence">
+        <div class="evidence__head"><span class="evidence__kicker">Early evidence for structured memory</span><span class="evidence__status">Tencent-reported results</span></div>
+        <div class="evidence__body">
+          <div class="evidence__grid">
+            <div class="evidence__tile">
+              <span class="evidence__value">64.2%</span>
+              <div class="evidence__label">Coding-memory Q&amp;A accuracy</div>
+              <div class="evidence__sub">Hy-Memory on CodeMemoryBench, as reported in Tencent's framework evaluation.</div>
+            </div>
+            <div class="evidence__tile">
+              <span class="evidence__value">+48.6%</span>
+              <div class="evidence__label">Relative answer-accuracy gain · iWiki</div>
+              <div class="evidence__sub">Hy-Memory scored 36.7 versus 24.7 using full raw history; 251 questions, same model and prompts.</div>
+            </div>
+          </div>
+          <p class="evidence__note">The iWiki result is from an <strong>internal product evaluation</strong>; the CodeMemoryBench figure is a <strong>vendor-reported benchmark</strong>. They use different tasks and baselines, and neither directly measures cross-team software-delivery gains or improvement over Claude Code's existing memory. <a href="#ref-7">Tencent Hunyuan evaluation details [7]</a></p>
+        </div>
+      </aside>
+      <div class="note"><p><strong>Important distinction:</strong> TencentDB and Hy-Memory are separate projects. Their ideas are complementary, but this article does not assume they can be combined into a production-ready system without additional integration work.</p></div>
+    </section>
+
+    <section class="article-section" id="enterprise" aria-labelledby="enterprise-heading">
+      <span class="section-number">03 / ENTERPRISE APPLICATIONS</span>
+      <h2 id="enterprise-heading">Where could shared agent knowledge create value?</h2>
+      <p class="section-intro">The biggest opportunity is not a better handover between two individuals. It is enabling <strong>relevant experience from multiple functions and teams</strong> to inform a new piece of work.</p>
+      <p>Onboarding and handovers matter, but cross-team and cross-business-line reuse could have broader impact when organisations repeatedly adapt existing systems, procedures and proofs of concept.</p>
+
+      <figure class="visual reveal" aria-labelledby="figure3-heading">
+        <div class="visual__head"><div><div class="visual__kicker">Enterprise reuse · Proposed future design</div><h3 class="visual__title" id="figure3-heading">Many teams contribute. Another team retrieves.</h3></div><span class="visual__tag">Cross-team learning</span></div>
+        <div class="experience-diagram" role="img" aria-label="Engineering, QA and operations teams each contribute approved findings and reusable lessons to an access-controlled organisational knowledge library. Team B working on a new business problem retrieves relevant lessons, checks applicability and validates its adapted solution.">
+          <div class="experience-contributors">
+            <div class="experience-team"><strong>Engineering team</strong><small>Implementation decisions</small></div>
+            <div class="experience-team"><strong>QA / validation</strong><small>Known issues and tests</small></div>
+            <div class="experience-team"><strong>Other business teams</strong><small>Reusable POCs and lessons</small></div>
+          </div>
+          <div class="exp-arrow" aria-hidden="true">→</div>
+          <div class="experience-vault"><div class="experience-vault__symbol" aria-hidden="true">✦</div><strong>Shared knowledge &amp;<br>experience library</strong><small>Selected, reviewed and access-controlled</small><div class="vault-chips"><span>What worked</span><span>Why</span><span>When to reuse</span></div></div>
+          <div class="exp-arrow" aria-hidden="true">→</div>
+          <div class="experience-consumer">
+            <div class="consumer-step"><strong>Team B · new project / LOB</strong><small>Claude retrieves only relevant, authorised knowledge</small></div>
+            <div class="consumer-step"><strong>Adapt &amp; validate</strong><small>Check assumptions, test the solution and decide what transfers</small></div>
+          </div>
+        </div>
+        <div class="feedback-ribbon">↺ &nbsp; Future learning loop: validated findings from Team B may be reviewed and contributed back to the shared library.</div>
+        <figcaption>Conceptual enterprise architecture, not an existing integrated TencentDB–Hy-Memory deployment. TencentDB documents team-level sharing; organisation-wide cross-team access, experience publication and feedback governance are proposed extensions.</figcaption>
+      </figure>
+
+      <div class="three-cards reveal" aria-label="Three enterprise opportunities">
+        <div class="use-card"><div class="use-card__num">01</div><h4>Developer onboarding</h4><p>Access project structure, practices and previous decisions without rebuilding all context independently.</p></div>
+        <div class="use-card"><div class="use-card__num">02</div><h4>Cross-functional handovers</h4><p>Make selected insights available across engineering, testing and application workstreams.</p></div>
+        <div class="use-card"><div class="use-card__num">03</div><h4>Cross-LOB workflow reuse</h4><p>Transfer not only code, but also design rationale, limitations and relevant lessons.</p></div>
+      </div>
+
+      <h3>Knowledge retrieval is only half the value</h3>
+      <p>When Team B starts a new project, its Claude agent could search a <strong>growing library of authorised lessons</strong> contributed by engineering, QA and other teams. It retrieves relevant design rationales, failure modes, validation procedures and reusable approaches—not every historical conversation.</p>
+      <p>The receiving team still needs to assess applicability and test the adapted solution. If the outcome is useful, that newly validated lesson could in turn be reviewed and made available to others. This is the longer-term organisational learning opportunity.</p>
+      <p>These are <strong>potential enterprise benefits</strong>. Published mechanisms alone do not demonstrate faster handovers or better delivery outcomes; those claims need task-based testing.</p>
+    </section>
+
+    <section class="article-section" id="claude" aria-labelledby="claude-heading">
+      <span class="section-number">04 / THE CLAUDE CODE BASELINE</span>
+      <h2 id="claude-heading">What does this add to existing Claude-focused workflows?</h2>
+      <p class="section-intro">The meaningful comparison is not between Tencent's systems and an agent with no memory. Claude Code already supports auto memory, repository instructions, shared Skills and access to external tools.<a class="cite" href="#ref-3">[3]</a><a class="cite" href="#ref-4">[4]</a></p>
+      <p>For well-documented projects, these native practices may already be sufficient. The possible step-change is <strong>reusing authorised experience across functions, teams and business lines</strong>—not merely improving one developer's memory.</p>
+
+      <figure class="visual reveal" aria-labelledby="figure4-heading">
+        <div class="visual__head"><div><div class="visual__kicker">Architecture comparison</div><h3 class="visual__title" id="figure4-heading">Extend Claude, don't replace it</h3></div><span class="visual__tag">Future direction</span></div>
+        <div class="comparison" role="img" aria-label="Current Claude Code uses auto memory, project instructions, shared Skills and connected tools. A possible extension retains Claude Code and adds shared managed knowledge, structured reusable experiences and organisational governance.">
+          <div class="comparison-card"><div class="comparison-card__label">Existing foundation</div><h4>Claude Code today</h4><ul><li>Local auto memory</li><li>Project instructions &amp; shared Skills</li><li>Repository documentation &amp; connected tools</li></ul></div>
+          <div class="comparison-middle"><div><span aria-hidden="true">→</span><br>Extend</div></div>
+          <div class="comparison-card comparison-card--future"><div class="comparison-card__label">Possible evolution</div><h4>Claude + organisational experience</h4><ul><li>Keep existing Claude Code workflow</li><li>Retrieve reviewed lessons across approved teams</li><li>Adapt previous solutions and publish validated learnings</li></ul></div>
+        </div>
+        <div class="evolution-impact" aria-label="Potential scales of experience reuse"><div><strong>Across developers</strong><small>Onboarding and continuity</small></div><div><strong>Across functions</strong><small>Engineering, QA and operations</small></div><div><strong>Across business lines</strong><small>Adapt POCs and workflows</small></div></div>
+        <figcaption>Conceptual future architecture. It does not imply the Tencent projects automatically integrate with each other or that adopting them will improve task outcomes.</figcaption>
+      </figure>
+
+      <h3>Three areas of possible incremental value</h3>
+      <p><strong>Cross-team knowledge continuity.</strong> Moving selected learnings beyond one developer or function into resources other authorised teams can discover.</p>
+      <p><strong>Cross-context experience reuse.</strong> Capturing prior lessons together with relevant constraints, so new work can build on—not blindly repeat—earlier solutions.</p>
+      <p><strong>Knowledge governance.</strong> Managing ownership, visibility, versions and assignments as a growing number of agents use shared resources.</p>
+      <div class="note"><p><strong>The critical test:</strong> Would these additions outperform a strong Claude-native setup using well-maintained documentation and shared Skills? If not, the extra infrastructure may not be justified.</p></div>
+    </section>
+
+    <section class="article-section" id="future" aria-labelledby="future-heading">
+      <span class="section-number">05 / FUTURE DEVELOPMENT</span>
+      <h2 id="future-heading">Towards evolving organisational memory</h2>
+      <p class="section-intro">A longer-term vision is an organisational experience network: teams contribute validated lessons, authorised agents retrieve them for relevant work, and new outcomes keep the knowledge base useful over time—while Claude remains the working agent.</p>
+      <ol class="roadmap">
+        <li><span class="roadmap__phase">Near term</span><div><h4>Strengthen the Claude-native foundation</h4><p>Standardise shared Skills, project instructions, engineering decisions and documentation. Use this as the comparison baseline.</p></div></li>
+        <li><span class="roadmap__phase">Explore</span><div><h4>Connect approved knowledge across teams and functions</h4><p>Investigate permission-aware retrieval of curated knowledge across authorised engineering, QA and business groups. TencentDB provides an architectural reference, not a ready-made company-wide network.</p></div></li>
+        <li><span class="roadmap__phase">Longer term</span><div><h4>Build an evolving experience library</h4><p>Explore Hy-Memory-style extraction and reconciliation of task experiences, with human review, source traceability and a process to update, replace or retire stale lessons.</p></div></li>
+        <li><span class="roadmap__phase">Prove value</span><div><h4>Run a controlled, security-approved POC</h4><p>Compare task correctness, repeated investigation, onboarding effort, cross-LOB adaptation, latency, cost and maintenance overhead against the native baseline.</p></div></li>
+      </ol>
+      <h3>The questions that remain</h3>
+      <div class="open-question"><div class="open-question__label">Research frontier · Self-evolving memory</div><h4>Could reusable knowledge improve as teams continue working?</h4><p>Hy-Memory already documents mechanisms for updating and superseding stored memories; TencentDB manages versions and evolving knowledge assets. The next enterprise question is whether a controlled feedback loop could identify outdated advice, incorporate better validated approaches and promote the most reliable lessons. <strong>That is a future design opportunity—not evidence that these systems autonomously optimise working solutions today.</strong><a class="cite" href="#ref-1">[1]</a><a class="cite" href="#ref-5">[5]</a></p></div>
+      <h3>How could we validate its feasibility with Claude Code?</h3>
+      <p>A practical next step would be to explore a small-scale proof of concept, connecting Claude Code to a shared memory layer through approved integrations. We could evaluate scenarios such as developer onboarding, cross-functional knowledge transfer, and adapting existing workflows across business lines.</p>
+      <p>By comparing these tasks against Claude Code's existing memory and shared Skills capabilities, we could assess whether the additional architecture improves knowledge retrieval, solution accuracy, and development efficiency.</p>
+      <p>The evaluation could also examine how effectively reusable experiences are validated, updated, and shared securely across teams, helping determine whether the approach is feasible and delivers sufficient value for broader enterprise adoption.</p>
+      <div class="callout reveal"><div class="callout__label">The takeaway</div><p class="callout__quote">The greater opportunity is not memory for one agent, but reusable experience that compounds across teams, functions and business lines.</p></div>
+      <p>TencentDB Agent Memory offers mechanisms for managing and distributing knowledge. Hy-Memory explores extracting and evolving reusable experiences. Together, they suggest a future Claude-centred development environment where valuable work by one authorised team can help another team tackle its next problem—provided the knowledge is reviewed, transferable and safe to share.</p>
+    </section>
+
+    <section class="sources-section" id="references" aria-labelledby="references-heading">
+      <div class="eyebrow">Research notes &amp; primary sources</div>
+      <h2 id="references-heading">Further reading</h2>
+      <p>The article distinguishes <strong>documented capabilities</strong> from <strong>proposed business value</strong>. No internal deployment, controlled enterprise experiment or independent productivity improvement is claimed.</p>
+      <ol class="source-list">
+        <li id="ref-1"><a href="https://github.com/TencentCloud/TencentDB-Agent-Memory" target="_blank" rel="noopener noreferrer">TencentCloud — TencentDB Agent Memory ↗</a><small>Official repository: four memory assets, team permissions, agent bindings, indexing and integrations. Branches and implementations may evolve.</small></li>
+        <li id="ref-2"><a href="https://github.com/Tencent-Hunyuan/Hy-Memory" target="_blank" rel="noopener noreferrer">Tencent Hunyuan — Hy-Memory ↗</a><small>Official repository: Working/Coding memory, task facts, extracted experiences and applicability conditions.</small></li>
+        <li id="ref-3"><a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener noreferrer">Anthropic — How Claude remembers your project ↗</a><small>Official documentation: auto memory, CLAUDE.md and persistence scope.</small></li>
+        <li id="ref-4"><a href="https://code.claude.com/docs/en/skills" target="_blank" rel="noopener noreferrer">Anthropic — Extend Claude with Skills ↗</a><small>Official documentation: reusable Skills and sharing across projects or teams.</small></li>
+        <li id="ref-5"><a href="https://github.com/Tencent-Hunyuan/Hy-Memory/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Hy-Memory — Changelog and memory reconciliation ↗</a><small>Technical record of update/supersede logic and evolution-related changes. Evolution of memory records is not autonomous improvement of deployed solutions.</small></li>
+        <li id="ref-6"><a href="https://github.com/Tencent-Hunyuan/Hy-Memory/blob/main/docs/scene_coding_usage.md" target="_blank" rel="noopener noreferrer">Hy-Memory — Working and Coding memory guide ↗</a><small>Implementation reference for extracting task facts, reusable experiences and coding history from tool traces.</small></li>
+        <li id="ref-7"><a href="https://memory.hunyuan.tencent.com/en/" target="_blank" rel="noopener noreferrer">Tencent Hunyuan — Hy-Memory 2.0 evaluations ↗</a><small>Official framework benchmarks (including CodeMemoryBench) and internal iWiki product comparison; results are vendor-reported.</small></li>
+        <li id="ref-8"><a href="https://github.com/TencentCloud/TencentDB-Agent-Memory/issues/106" target="_blank" rel="noopener noreferrer">TencentDB — Community discussion on benchmark reproducibility ↗</a><small>GitHub discussion highlighting limitations of independent reproduction of the PersonaMem headline result.</small></li>
+      </ol>
+    </section>
+  </main>
+</div>
+<footer class="footer"><div class="footer__inner"><div><strong>China AI Research</strong><div>Research brief · December 2026 · Editorial concept for enterprise audiences</div></div><div>Built as a single-file HTML newsletter. <a href="#top">Back to top ↑</a></div></div></footer>
+<script>
+(function () {
+  'use strict';
+  var progress = document.getElementById('read-progress');
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('main section[id]'));
+  var scheduled = false;
+  function update() {
+    var scrollable = document.documentElement.scrollHeight - window.innerHeight;
+    var pct = scrollable > 0 ? (window.scrollY / scrollable) * 100 : 100;
+    if (progress) progress.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    var active = '';
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].getBoundingClientRect().top < 210) active = sections[i].id;
+    }
+    navLinks.forEach(function (link) {
+      var selected = link.getAttribute('href') === '#' + active;
+      link.classList.toggle('active', selected);
+      if (selected) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');
+    });
+    scheduled = false;
+  }
+  window.addEventListener('scroll', function () { if (!scheduled) { window.requestAnimationFrame(update); scheduled = true; } }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+  if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('enhanced');
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) { entry.target.classList.add('visible'); observer.unobserve(entry.target); }
+      });
+    }, { threshold: .07 });
+    Array.prototype.forEach.call(document.querySelectorAll('.reveal'), function (el) { observer.observe(el); });
+  }
+})();
+</script>
+</body>
+</html>
